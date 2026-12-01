@@ -1,0 +1,174 @@
+<div class="app-shell">
+  <aside class="sidebar no-print">
+    <button
+      class="brand"
+      (click)="navigate('library')"
+      aria-label="Cláusula, início"
+    >
+      <span class="brand-symbol">c</span>cláusula<span class="brand-dot"
+        >.</span
+      >
+    </button>
+    <div class="workspace-label">SEU ESPAÇO DE ACORDOS</div>
+    <nav aria-label="Menu principal">
+      <button
+        [class.selected]="view() !== 'account'"
+        (click)="navigate('library')"
+      >
+        <span class="nav-icon" aria-hidden="true">▦</span> Modelos de contrato
+      </button>
+      <button
+        [class.selected]="view() === 'account'"
+        (click)="navigate('account')"
+      >
+        <span class="nav-icon" aria-hidden="true">◎</span> Minha conta
+      </button>
+    </nav>
+    <div class="sidebar-note">
+      <span class="shield" aria-hidden="true">◇</span>
+      <h3>Seu contrato, com você.</h3>
+      <p>
+        O preenchimento acontece no navegador. O conteúdo não é enviado ao
+        servidor.
+      </p>
+    </div>
+    <div class="sidebar-bottom">
+      <span>Clareza em cada acordo.</span><small>Versão inicial · 0.1</small>
+    </div>
+  </aside>
+  <div class="main-shell">
+    <header class="topbar no-print">
+      <div>
+        <span class="breadcrumb">Meu espaço</span
+        ><span class="separator">/</span
+        ><strong
+          >{{ view() === 'library' ? 'Modelos' : view() === 'account' ? 'Minha
+          conta' : 'Novo contrato' }}</strong
+        >
+      </div>
+      @if (auth.user(); as user) {
+      <div class="user-menu">
+        <button class="user-name" (click)="navigate('account')">
+          <span class="avatar">{{ user.name.charAt(0) }}</span>{{ user.name }}</button
+        ><button class="text-button" (click)="logout()">Sair</button>
+      </div>
+      } @else {
+      <button class="secondary compact" (click)="navigate('account')">
+        Entrar / criar conta
+      </button>
+      }
+    </header>
+    <main id="main-content">
+      @if (feedback()) {
+      <p class="feedback error" role="alert">{{ feedback() }}</p>
+      } @if (view() === 'account') {
+      <app-account (completed)="navigate('library')" /> } @else if (view() ===
+      'editor' && selected()) {
+      <app-editor [template]="selected()!" (closed)="navigate('library')" /> }
+      @else {
+      <section class="library-intro">
+        <div>
+          <span class="eyebrow">MENOS BUROCRACIA. MAIS CLAREZA.</span>
+          <h1>Seu próximo acordo<br />começa aqui.</h1>
+          <p>
+            Escolha um modelo, preencha os detalhes e prepare<br
+              class="desktop-break"
+            />
+            um documento para chamar de seu.
+          </p>
+        </div>
+        <div class="intro-illustration" aria-hidden="true">
+          <div class="mini-sheet sheet-back"></div>
+          <div class="mini-sheet sheet-front">
+            <span class="tiny-brand">cláusula.</span><b>Um novo<br />acordo.</b
+            ><i></i><i></i><i></i><span class="signature">feito por você</span>
+          </div>
+          <div class="seal">✓</div>
+        </div>
+      </section>
+      <div class="library-heading">
+        <div>
+          <h2>Biblioteca de modelos</h2>
+          <p>Um ponto de partida para cada necessidade.</p>
+        </div>
+        <label class="search"
+          ><span aria-hidden="true">⌕</span
+          ><input
+            type="search"
+            aria-label="Buscar modelo"
+            placeholder="Buscar modelo…"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event)"
+        /></label>
+      </div>
+      <div class="filter-row">
+        <div class="filters" role="group" aria-label="Categoria de contrato">
+          @for (item of categories; track item) {
+          <button
+            [class.active]="category() === item"
+            [attr.aria-pressed]="category() === item"
+            (click)="category.set(item)"
+          >
+            {{ item }}
+          </button>
+          }
+        </div>
+        <span class="result-count" aria-live="polite"
+          >{{ filtered().length }} modelos</span
+        >
+      </div>
+      <div class="template-grid">
+        @for (template of filtered(); track template.id) {
+        <article class="template-card">
+          <div [class]="'template-art ' + template.layout" aria-hidden="true">
+            <div class="card-paper">
+              <span>MINUTA DE CONTRATO</span
+              ><strong>{{ template.title }}</strong>
+              <div class="paper-rule"></div>
+              <i></i><i></i><i class="short"></i>
+              <div class="paper-subheading"></div>
+              <i></i><i></i>
+              <div class="paper-signature"></div>
+            </div>
+            <span class="layout-badge"
+              >{{ template.layout === 'modern' ? 'Contemporâneo' :
+              template.layout === 'classic' ? 'Clássico' : 'Formal' }}</span
+            >
+          </div>
+          <div class="card-content">
+            <span class="category-label">{{ template.category }}</span>
+            <h3>{{ template.title }}</h3>
+            <p>{{ template.description }}</p>
+            <button class="secondary full" (click)="open(template)">
+              Usar este modelo
+            </button>
+          </div>
+        </article>
+        } @empty {
+        <div class="empty-state">
+          <h3>Nenhum modelo encontrado</h3>
+          <p>Experimente outro termo ou escolha uma categoria diferente.</p>
+          <button
+            class="secondary"
+            (click)="query.set(''); category.set('Todos')"
+          >
+            Limpar filtros
+          </button>
+        </div>
+        }
+      </div>
+      <div class="library-notice">
+        <span aria-hidden="true">ⓘ</span>
+        <p>
+          <strong>Um ponto de partida, com espaço para revisão.</strong> Os
+          modelos são minutas demonstrativas. Revise os termos e obtenha
+          orientação jurídica antes de utilizar ou assinar.
+        </p>
+      </div>
+      }
+    </main>
+    <footer class="page-footer no-print">
+      <span>cláusula.</span><span>Feito para acordos mais claros.</span>
+    </footer>
+  </div>
+</div>
