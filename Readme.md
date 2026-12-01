@@ -107,10 +107,4 @@ O servidor persiste somente UUID, nome, e-mail normalizado, hash de senha e data
 
 ## Próximas decisões do plano
 
-1. Definir público inicial, categorias prioritárias e conteúdo revisado dos modelos.
-2. Definir formato de edição e exportação: PDF direto, DOCX ou ambos, usando novos adaptadores.
-3. Definir onde salvar modelos personalizados, mantendo separados os campos preenchidos e a estrutura do modelo.
-4. Definir limites e planos. Um contador apenas no navegador não garante cobrança ou limite de uso; será necessária uma decisão explícita sobre metadados mínimos no servidor e nível de controle esperado.
-5. Antes de publicar: recuperação de senha, verificação de e-mail, proteção contra tentativas repetidas, política de privacidade, observabilidade sem conteúdo sensível e revisão da autenticação. A implantação deverá usar HTTPS e `COOKIE_SECURE=true`; os padrões atuais são para desenvolvimento local.
-
-Hospedagem e preços continuam em aberto, como previsto no plano. Nenhuma aplicação foi publicada em serviço externo.
+A DEFINIR
