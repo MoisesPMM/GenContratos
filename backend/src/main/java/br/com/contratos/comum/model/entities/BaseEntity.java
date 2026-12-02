@@ -34,10 +34,17 @@ public abstract class BaseEntity {
 
     @Override
     public boolean equals(Object o) {
-        if (o instanceof BaseEntity en) {
-            return this.getId().equals(en.getId());
-        }
-        return super.equals(o);
+        if (this == o) return true;
+        if (!(o instanceof BaseEntity en)) return false;
+        return classe(this).equals(classe(en)) && getId() != null && getId().equals(en.getId());
+    }
+
+    @Override
+    public int hashCode() { return classe(this).hashCode(); }
+
+    private static Class<?> classe(BaseEntity entity) {
+        return entity instanceof org.hibernate.proxy.HibernateProxy proxy
+            ? proxy.getHibernateLazyInitializer().getPersistentClass() : entity.getClass();
     }
 
     @PrePersist

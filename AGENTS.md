@@ -7,7 +7,7 @@ generation application.
 
 ## Technology Stack
 
-- Java 21
+- Java 25 (decisão confirmada pelo responsável pelo projeto)
 - Spring Boot
 - Angular
 - PostgreSQL

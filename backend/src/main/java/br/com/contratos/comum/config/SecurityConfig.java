@@ -1,47 +1,52 @@
-package br.com.contratos.config;
-
-import br.com.contratos.comum.model.services.UserService;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+package br.com.contratos.comum.config;
+import br.com.contratos.comum.model.dto.ApiResponse;
+import br.com.contratos.comum.model.services.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.*;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.*;
-import org.springframework.security.crypto.password.*;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 @Configuration
 public class SecurityConfig {
     @Bean
-    PasswordEncoder passwordEncoder() { return Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8(); }
-
-    @Bean
-    UserDetailsService userDetailsService(UserAccountRepository repository) {
-        return email -> repository.findByEmail(UserService.normalizeEmail(email))
-            .map(user -> User.withUsername(user.getEmail()).password(user.getPasswordHash()).roles("USER").build())
-            .orElseThrow(() -> new UsernameNotFoundException("Credenciais inválidas."));
+    AuthenticationManager authenticationManager(UsuarioService usuarios, PasswordEncoder encoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(usuarios);
+        provider.setPasswordEncoder(encoder);
+        return new ProviderManager(provider);
     }
-
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, TokenService tokens, LoginService login,
+            ObjectMapper mapper, @Value("${contratos.auth.cookie-secure:true}") boolean secure) throws Exception {
+        CookieCsrfTokenRepository csrf = new CookieCsrfTokenRepository();
+        csrf.setCookieCustomizer(cookie -> cookie.httpOnly(true).secure(secure).sameSite("Lax").path("/"));
         return http
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .csrf(config -> config.csrfTokenRepository(csrf))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/csrf", "/api/auth/register", "/api/auth/login").permitAll()
-                .requestMatchers("/api/**").authenticated()
-                .anyRequest().permitAll())
-            .formLogin(form -> form.loginProcessingUrl("/api/auth/login")
-                .successHandler((request, response, authentication) -> response.setStatus(204))
-                .failureHandler((request, response, exception) -> response.sendError(401, "Credenciais inválidas.")))
-            .logout(logout -> logout.logoutUrl("/api/auth/logout")
-                .deleteCookies("JSESSIONID")
-                .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
-            .exceptionHandling(errors -> errors
-                .authenticationEntryPoint((request, response, exception) -> response.sendError(401))
-                .accessDeniedHandler((request, response, exception) -> response.sendError(403)))
+                .requestMatchers(HttpMethod.GET, "/", "/index.html", "/*.js", "/*.css", "/favicon.ico", "/assets/**").permitAll()
+                .requestMatchers("/auth/csrf", "/auth/login", "/auth/register", "/auth", "/auth/logout", "/error").permitAll()
+                .anyRequest().authenticated())
+            .formLogin(form -> form.disable()).httpBasic(basic -> basic.disable()).logout(logout -> logout.disable())
             .requestCache(cache -> cache.disable())
-            .headers(headers -> headers
-                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"))
-                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
+            .exceptionHandling(errors -> errors
+                .authenticationEntryPoint((req, res, e) -> {
+                    res.setStatus(401); res.setContentType("application/json;charset=UTF-8");
+                    mapper.writeValue(res.getOutputStream(), ApiResponse.error("Autenticação necessária.", HttpStatus.UNAUTHORIZED));
+                })
+                .accessDeniedHandler((req, res, e) -> {
+                    res.setStatus(403); res.setContentType("application/json;charset=UTF-8");
+                    mapper.writeValue(res.getOutputStream(), ApiResponse.error("Requisição não autorizada.", HttpStatus.FORBIDDEN));
+                }))
+            .addFilterBefore(new FiltroJwt(tokens, login, mapper), UsernamePasswordAuthenticationFilter.class)
             .build();
     }
 }

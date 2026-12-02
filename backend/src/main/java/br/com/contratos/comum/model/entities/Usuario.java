@@ -1,4 +1,4 @@
-﻿package br.com.contratos.comum.model.entities;
+package br.com.contratos.comum.model.entities;
 
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -13,7 +13,7 @@ import java.time.Instant;
 public class Usuario extends BaseEntity {
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
-    private long idUsuario;
+    private Long idUsuario;
 
     @Column(nullable = false, length = 120)
     private String nome;
@@ -22,10 +22,14 @@ public class Usuario extends BaseEntity {
     private String email;
 
     @Column(name = "password", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String senha;
 
     @Column(name = "criadoem", nullable = false)
     private Instant criadoEm;
+
+    @PrePersist
+    public void preencherCriacao() { criadoEm = Instant.now(); }
 
     @Override
     public Long getId() {

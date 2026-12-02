@@ -37,27 +37,15 @@ O layout pertence ao modelo e fica restrito a três opções tipadas. O segundo 
 
 ## Contas e autenticação
 
-Conforme a organização definida pelo responsável pelo projeto, `common` concentra autenticação, usuários e ferramentas compartilhadas, com os pacotes `config`, `controllers`, `dto`, `models`, `repositories` e `services`. Posteriormente, `contratos` reunirá os controllers, models, repositories e services da regra de negócio principal. Packages, imports e testes devem acompanhar essa estrutura.
+A implementação atual está em comum/config, comum/controllers e comum/model/{dto,entities,repositories,services}. Controllers delegam aos serviços e retornam DTOs pelo ApiResponse. As regras confirmadas e os endpoints JWT estão documentados em [Autenticação](Autenticacao.md).
 
-Os detalhes de autenticação e identificadores descritos abaixo correspondem à implementação inicial. A adequação à nova modelagem depende da definição de `BaseEntity` e do fluxo associado a `JwtDTO`; consulte as decisões pendentes em [PlanoProjeto.md](../PlanoProjeto.md).
-
-| Endpoint | Método | Função |
-| --- | --- | --- |
-| `/api/auth/csrf` | GET | Token CSRF associado à sessão |
-| `/api/auth/register` | POST JSON | Cria conta, sem autenticar automaticamente |
-| `/api/auth/login` | POST formulário | Autentica com username/e-mail e password |
-| `/api/auth/me` | GET | Retorna UUID, nome e e-mail do usuário autenticado |
-| `/api/auth/logout` | POST | Invalida sessão e remove cookie |
-
-Todas as mutações exigem CSRF, inclusive cadastro e login. O frontend obtém um token antes de cada mutação e envia o cabeçalho informado pelo servidor. Spring Security gerencia a autenticação, troca de identificador da sessão, renovação de CSRF e logout. Não há tokens de autenticação em armazenamento JavaScript.
-
-O banco tem restrição única sobre e-mail normalizado; o serviço trata a verificação inicial e o tratamento de erro cobre a concorrência de cadastros. A senha tem entre 12 e 128 caracteres e é armazenada como hash PBKDF2. A entidade nunca é serializada diretamente para HTTP. DTOs contendo senha/token têm representação textual ocultada para reduzir exposição em logs de diagnóstico.
+Identificadores são Long/IDENTITY. Senhas usam BCrypt; sessões de renovação são persistidas com hash do segredo. O esquema é atualizado pelo Hibernate no desenvolvimento, sem Flyway. O cadastro já autentica.
 
 ## Testes e limites
 
 O núcleo é testado com adaptadores em memória e um download substituído por spy. Os testes cobrem todos os modelos, ausência de campos, limites, placeholders desconhecidos e texto contendo HTML. O serviço de autenticação Angular testa a sequência CSRF → mutação → consulta da conta.
 
-O backend tem testes de unidade de normalização/hash e testes integrados que atravessam os filtros de segurança, validação, serviço, repositório e migração. O teste principal usa tokens CSRF reais, cadastro, login, consulta autenticada e logout; outros cenários cobrem requisições sem autenticação, sem CSRF, senhas curtas e contas duplicadas.
+O backend tem testes de unidade de normalização/hash e testes integrados que atravessam os filtros de segurança, validação, serviço, repositório e persistência. O teste principal usa tokens CSRF reais, cadastro, login, consulta autenticada, renovação e logout; outros cenários cobrem requisições sem autenticação, sem CSRF, senhas curtas e contas duplicadas.
 
 O segundo marco não deve prometer limites antifraude baseados apenas no cliente: código entregue ao navegador pode ser inspecionado e executado independentemente da API. Será preciso definir se os limites controlam funcionalidades da plataforma ou a geração em si, e quais metadados de uso são permitidos no servidor, sem armazenar conteúdo de contrato.
 

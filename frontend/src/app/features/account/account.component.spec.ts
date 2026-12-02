@@ -4,8 +4,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { describe, expect, it } from 'vitest';
 import { AccountComponent } from './account.component';
 
-describe('AccountComponent', () => {
-  it('valida o cadastro e direciona ao login sem manter a senha no formulário', async () => {
+describe('Cadastro', () => {
+  it('impede confirmação divergente e limpa senhas após cadastrar e autenticar', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const fixture = TestBed.createComponent(AccountComponent);
     const http = TestBed.inject(HttpTestingController);
@@ -13,25 +13,26 @@ describe('AccountComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     (root.querySelectorAll('.segmented button')[1] as HTMLButtonElement).click();
     await fixture.whenStable();
-    const setInput = (id: string, value: string) => {
-      const input = root.querySelector<HTMLInputElement>(`#${id}`)!;
-      input.value = value;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+    const preencher = (id: string, valor: string) => {
+      const input = root.querySelector<HTMLInputElement>('#' + id)!;
+      input.value = valor; input.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    setInput('name', 'Pessoa de teste');
-    setInput('email', 'teste@example.test');
-    setInput('password', 'curta');
+    preencher('name', 'Pessoa de teste'); preencher('email', 'teste@example.test');
+    preencher('password', 'senha-ficticia-longa'); preencher('confirmacaoSenha', 'outra-senha-longa');
     await fixture.whenStable();
     expect(root.querySelector<HTMLButtonElement>('[type="submit"]')!.disabled).toBe(true);
-    setInput('password', 'senha-ficticia-longa');
+    preencher('confirmacaoSenha', 'senha-ficticia-longa');
     await fixture.whenStable();
     root.querySelector<HTMLButtonElement>('[type="submit"]')!.click();
-    http.expectOne('/api/auth/csrf').flush({ headerName: 'X-CSRF-TOKEN', token: 'token-test' });
-    http.expectOne('/api/auth/register').flush({ id: '1', name: 'Pessoa de teste', email: 'teste@example.test' });
+    http.expectOne('/api/v1/auth/csrf').flush({ data: { headerName: 'X-XSRF-TOKEN', token: 'csrf' } });
+    http.expectOne('/api/v1/auth/register').flush({ data: {
+      token: 'jwt', expiration: '2099-01-01T00:00:00',
+      usuario: { idUsuario: 1, nome: 'Pessoa de teste', email: 'teste@example.test' },
+    }});
     await fixture.whenStable();
-    expect(root.querySelector('[role="status"]')?.textContent).toContain('Conta criada');
-    expect(root.querySelector<HTMLInputElement>('#password')!.value).toBe('');
-    expect(root.querySelector('#name')).toBeNull();
+    expect(root.textContent).toContain('Olá, Pessoa de teste.');
+    expect(fixture.componentInstance.password).toBe('');
+    expect(fixture.componentInstance.confirmacaoSenha).toBe('');
     http.verify();
   });
 });

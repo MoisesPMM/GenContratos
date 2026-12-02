@@ -29,7 +29,7 @@ describe('EditorComponent', () => {
 
   it('atualiza a prévia com texto seguro e exporta sem dependências de rede', async () => {
     const { fixture, download, root } = await setup();
-    for (const input of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea')) {
+    for (const input of Array.from(root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea'))) {
       input.value = input.id === 'partyA' ? '<img src=x onerror=alert(1)>' : 'Dado fictício para teste';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }

@@ -27,7 +27,7 @@ import { AuthService } from "../../core/auth.service";
       <div class="account-form panel">
         @if (auth.user(); as user) {
           <span class="eyebrow">MINHA CONTA</span>
-          <h2>Olá, {{ user.name }}.</h2>
+          <h2>Olá, {{ user.nome }}.</h2>
           <p>{{ user.email }}</p>
           <p>
             Seu cadastro está ativo. Escolha um modelo para preparar uma minuta.
@@ -95,7 +95,7 @@ import { AuthService } from "../../core/auth.service";
               [(ngModel)]="password"
               required
               [minlength]="mode() === 'register' ? 12 : 1"
-              maxlength="128"
+              maxlength="72"
               [autocomplete]="
                 mode() === 'register' ? 'new-password' : 'current-password'
               "
@@ -103,9 +103,17 @@ import { AuthService } from "../../core/auth.service";
             />
             <small id="password-help">{{
               mode() === "register"
-                ? "Use entre 12 e 128 caracteres."
+                ? "Use entre 12 e 72 caracteres (até 72 bytes UTF-8)."
                 : "Use a senha definida no seu cadastro."
             }}</small>
+            @if (mode() === 'register') {
+              <label for="confirmacaoSenha">Confirme a senha</label>
+              <input id="confirmacaoSenha" name="confirmacaoSenha" type="password"
+                [(ngModel)]="confirmacaoSenha" required minlength="12" maxlength="72" autocomplete="new-password" />
+              @if (confirmacaoSenha && confirmacaoSenha !== password) {
+                <p class="feedback error" role="status">As senhas não conferem.</p>
+              }
+            }
             @if (message()) {
               <p [class.error]="failed()" class="feedback" role="status">
                 {{ message() }}
@@ -114,7 +122,7 @@ import { AuthService } from "../../core/auth.service";
             <button
               class="primary full"
               type="submit"
-              [disabled]="busy() || !form.valid"
+              [disabled]="busy() || auth.restaurando() || !form.valid || (mode() === 'register' && confirmacaoSenha !== password)"
             >
               {{
                 busy()
@@ -144,36 +152,36 @@ export class AccountComponent {
   name = "";
   email = "";
   password = "";
+  confirmacaoSenha = "";
 
   changeMode(mode: "login" | "register") {
     if (this.busy()) return;
     this.mode.set(mode);
     this.message.set("");
     this.password = "";
+    this.confirmacaoSenha = "";
   }
 
   submit() {
-    if (this.busy()) return;
+    if (this.busy() || this.auth.restaurando() || (this.mode() === 'register' && this.confirmacaoSenha !== this.password)) return;
     this.busy.set(true);
     this.message.set("");
     this.failed.set(false);
     const register = this.mode() === "register";
     const request = register
-      ? this.auth.register(this.name, this.email, this.password)
+      ? this.auth.register(this.name, this.email, this.password, this.confirmacaoSenha)
       : this.auth.login(this.email, this.password);
     request
       .pipe(
         finalize(() => {
           this.busy.set(false);
           this.password = "";
+          this.confirmacaoSenha = "";
         }),
       )
       .subscribe({
         next: () => {
-          if (register) {
-            this.mode.set("login");
-            this.message.set("Conta criada. Entre com seu e-mail e senha.");
-          } else this.completed.emit();
+          this.completed.emit();
         },
         error: (error: HttpErrorResponse) => {
           this.failed.set(true);

@@ -19,9 +19,11 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
-      DB_URL: jdbc:postgresql://database:5432/contratos
-      DB_USERNAME: contratos
-      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/contratos
+      SPRING_DATASOURCE_USERNAME: contratos
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env}
       SERVER_ADDRESS: 0.0.0.0
       COOKIE_SECURE: "false"
     ports:

@@ -34,7 +34,7 @@ export class App {
 
   constructor() {
     this.auth
-      .currentUser()
+      .restaurar()
       .subscribe({ error: () => this.auth.user.set(null) });
   }
 

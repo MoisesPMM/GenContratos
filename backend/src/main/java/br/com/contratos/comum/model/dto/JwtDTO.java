@@ -15,6 +15,6 @@ public class JwtDTO {
 
     @Override
     public String toString() {
-        return usuario.getLogin() + " - " + usuario.getNome();
+        return "JwtDTO[redacted]";
     }
 }

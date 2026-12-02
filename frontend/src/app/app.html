@@ -49,7 +49,7 @@
       @if (auth.user(); as user) {
       <div class="user-menu">
         <button class="user-name" (click)="navigate('account')">
-          <span class="avatar">{{ user.name.charAt(0) }}</span>{{ user.name }}</button
+          <span class="avatar">{{ user.nome.charAt(0) }}</span>{{ user.nome }}</button
         ><button class="text-button" (click)="logout()">Sair</button>
       </div>
       } @else {

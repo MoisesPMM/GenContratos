@@ -1,52 +1,35 @@
-# Cláusula — geração de contratos
+# GenContratos
 
-Base inicial do software descrito em [PlanoProjeto.md](PlanoProjeto.md). **Cláusula é um nome provisório**, adotado apenas para a interface. O plano é a fonte de requisitos e registra os padrões definidos pelo responsável pelo projeto.
+Aplicação em desenvolvimento para preparação de minutas de contratos. **Cláusula** é o nome provisório da interface.
 
-Fase inicial, projeto receberá mudanças e README será atualizado.
+## Funcionalidades atuais
 
-## O que está implementado
+- Angular em português, com biblioteca, busca, filtros, prévia e download de minutas em HTML.
+- Impressão para PDF pelo navegador.
+- Motor de documentos hexagonal executado no cliente.
+- Cadastro, login JWT, recuperação da sessão por cookie e logout por dispositivo.
+- Spring Boot 3.5.16, Java 25, PostgreSQL, Lombok e testes JUnit/Mockito.
 
-- Interface Angular em português, com biblioteca, busca e filtros.
-- Cadastro, login, consulta da conta e logout com Spring Security.
-- PostgreSQL para contas; migração versionada com Flyway.
-- Motor de documentos hexagonal, executado no navegador, sem dependência de Angular no núcleo.
-- Três minutas demonstrativas e três estilos: prestação de serviços, compra e venda e confidencialidade.
-- Prévia, validação, download em HTML e impressão para PDF pelo navegador.
-- Testes unitários e de integração.
+Os modelos são demonstrativos e precisam de revisão antes de uso real. Não há assinatura eletrônica, cobrança, limites de planos ou persistência do conteúdo de contratos.
 
-Os modelos precisam de definição de conteúdo e revisão jurídica antes de uso real. Não há assinatura eletrônica, cobrança, limitação de uso ou personalização/salvamento de modelos nesta etapa. A geração está aberta a visitantes nesta versão; a política de acesso e os limites serão definidos no segundo marco.
+## Desenvolvimento local
 
-## Executar com Docker
+Requisitos: JDK 25, Node 24 e PostgreSQL. Configure JAVA_HOME para o JDK. O Maven Wrapper está incluído.
 
-Requer Docker Desktop em execução, com contêineres Linux.
-
-```powershell
-Copy-Item .env.example .env
-# Edite .env e substitua DB_PASSWORD por uma senha local.
-docker compose up --build
-```
-
-Acesse **http://localhost:8080**. O Angular é compilado e incluído no JAR do Spring: uma aplicação monolítica, acompanhada do banco. O build executa os testes dos dois projetos. O PostgreSQL do Compose usa a porta local **5433**, evitando a porta padrão de uma instalação existente.
-
-```powershell
-docker compose down
-```
-
-Esse comando preserva o volume do banco. A senha de `.env` inicializa um volume novo; alterar apenas o arquivo não muda a senha de um banco já inicializado. `.env` é utilizado pelo Compose e não é carregado automaticamente pelo Spring em execução direta.
-
-## Desenvolvimento sem Docker
-
-Requisitos: **JDK 21 ou superior**, `JAVA_HOME` apontando para o JDK, **Node 24** e PostgreSQL **17**. O Maven Wrapper está incluído; na primeira execução baixa Maven 3.9.11. Não é necessário instalar Maven globalmente.
-
-Crie um banco vazio dedicado chamado `contratos` e um usuário com permissões nesse banco. Não use um banco compartilhado com outra aplicação. Depois, em um terminal:
+Em um terminal PowerShell, usando um banco dedicado já criado:
 
 ```powershell
 cd backend
-$env:DB_URL = 'jdbc:postgresql://localhost:5432/contratos'
-$env:DB_USERNAME = 'contratos'
-$env:DB_PASSWORD = 'sua-senha-local'
+$env:SPRING_PROFILES_ACTIVE = 'dev'
+$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5432/contratos'
+$env:SPRING_DATASOURCE_USERNAME = 'contratos'
+$env:SPRING_DATASOURCE_PASSWORD = 'sua-senha-local'
+$env:JWT_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$env:COOKIE_SECURE = 'false'
 .\mvnw.cmd spring-boot:run
 ```
+
+O comando de geração do segredo acima requer PowerShell 7. Guarde o segredo fora do Git para reutilizá-lo em outras inicializações; não o inclua no código.
 
 Em outro terminal:
 
@@ -56,55 +39,60 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Acesse **http://127.0.0.1:4200**. O proxy encaminha `/api` para `127.0.0.1:8080`, mantendo cookies e CSRF na mesma origem. Use `npm.cmd` no PowerShell se a política de execução impedir `npm.ps1`. Nunca desabilite a proteção CSRF para resolver problemas de integração.
+Acesse **http://127.0.0.1:4200**. O proxy encaminha as requisições de autenticação para **http://127.0.0.1:8080/api/v1/auth**. Use o mesmo hostname durante o fluxo para manter os cookies na mesma origem. O perfil dev usa `ddl-auto=update`; não recrie um banco com dados a preservar.
 
-Para gerar um único JAR fora do Docker, execute `npm.cmd run build` em `frontend`, seguido de `./mvnw.cmd clean package -Pbundle-frontend` em `backend`. Inicie com `java -jar target/contratos-0.1.0-SNAPSHOT.jar`, mantendo as variáveis do banco no terminal. A interface fica na porta 8080.
+O arquivo `.env` é utilizado pelo Docker Compose; não é carregado automaticamente pela execução direta do Spring.
 
-## Testar
+## Docker
+
+O Dockerfile foi adequado para Java 25 e o nome atual do artefato. Requer Docker Desktop em execução com contêineres Linux.
 
 ```powershell
-# Na pasta frontend
+Copy-Item .env.example .env
+# Defina DB_PASSWORD e JWT_SECRET no arquivo .env.
+docker compose up --build
+```
+
+A interface fica em **http://localhost:8080/api/v1/**. O build inclui o Angular no JAR. O PostgreSQL usa a porta local 5433. Essa configuração é local; em hospedagem HTTPS, use cookies Secure.
+
+`docker compose down` encerra os contêineres preservando o volume. Alterar DB_PASSWORD no .env não modifica a senha de um banco já inicializado.
+
+## Testes
+
+```powershell
+# backend
+.\mvnw.cmd test
+
+# frontend
 npm.cmd test
 npm.cmd run build
-
-# Na pasta backend
-.\mvnw.cmd test
 ```
 
-Os testes padrão do backend usam H2 em modo PostgreSQL, sem acessar bancos externos. Para rodar a mesma suíte contra PostgreSQL, informe um **banco exclusivo e descartável**: os testes apagam as contas da base configurada antes de cada cenário.
+O backend usa H2 isolado em modo PostgreSQL, com criação e remoção do esquema. Nunca aponte essa configuração de testes para uma base que contenha dados a preservar.
 
-```powershell
-.\mvnw.cmd test '-Dspring.datasource.url=jdbc:postgresql://localhost:5433/contratos_test' '-Dspring.datasource.username=contratos' '-Dspring.datasource.password=sua-senha-de-teste'
-```
+Validação em 02/12/2026: 9 testes backend, 16 testes frontend e build Angular aprovados. A execução Docker e a inspeção visual em navegador não foram validadas nesta rodada.
 
-Validação inicial: build Angular, 10 testes frontend e 5 testes backend aprovados; a suíte backend também passou contra uma instância PostgreSQL 18.2 isolada. O Compose mantém PostgreSQL 17, versão compatível com a versão de Flyway gerenciada pelo Spring escolhido. O build Docker ainda precisa ser executado com o daemon disponível.
-
-## Estrutura e decisões
+## Organização
 
 ```text
 backend/src/main/java/br/com/contratos/
-  common/config/                Segurança e tratamento de erros
-  common/controllers/           Interface HTTP compartilhada
-  common/dto/                   Objetos de transferência de dados
-  common/services/              Regras de autenticação e usuários
-  common/models/                Entidades compartilhadas
-  common/repositories/          Persistência compartilhada
-  contratos/                    Regra principal (etapa posterior)
-backend/src/main/resources/db/   Migrações Flyway
+  comum/config/
+  comum/controllers/
+  comum/exceptions/
+  comum/model/dto/
+  comum/model/entities/
+  comum/model/repositories/
+  comum/model/services/
+  comum/util/
+  gerador/entities/              Modelagem inicial, ainda sem persistência
 frontend/src/app/
-  core/                         Integração de autenticação
-  features/                     Interface de conta e editor
-  documents/domain/             Tipos e regras independentes
-  documents/application/        Geração e exportação
-  documents/ports/              Contratos das dependências
-  documents/adapters/           Modelos estáticos, HTML e download
-docs/                           Arquitetura e pesquisa inicial
+  core/                          Integração da autenticação
+  features/                      Conta e editor
+  documents/                     Núcleo, portas e adaptadores do motor
 ```
 
-Detalhes em [Arquitetura](docs/Arquitetura.md) e [Pesquisa inicial de mercado](docs/PesquisaMercado.md).
+Detalhes em [Autenticação](docs/Autenticacao.md), [Arquitetura](docs/Arquitetura.md) e [Pesquisa de mercado](docs/PesquisaMercado.md).
 
-O servidor persiste somente UUID, nome, e-mail normalizado, hash de senha e data de criação. Senhas usam PBKDF2 com salt. A sessão fica na memória do servidor; o navegador recebe um cookie HttpOnly. Reiniciar a aplicação encerra as sessões. Os formulários de contratos não fazem chamadas HTTP nem utilizam localStorage, sessionStorage ou IndexedDB. O download é salvo no dispositivo por ação explícita do usuário.
+O cadastro inicial usa apenas nome, e-mail, senha e confirmação. Tokens de acesso ficam em memória; o segredo de renovação fica em cookie HttpOnly e seu hash no banco. Dados dos contratos ficam na memória do navegador e são descartados ao sair da tela. Baixe o documento antes de sair.
 
-## Próximas decisões do plano
-
-A DEFINIR
+Recuperação de senha, verificação de e-mail, proteção contra tentativas repetidas e planos comerciais ainda não estão implementados.
