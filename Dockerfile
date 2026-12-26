@@ -1,21 +1,24 @@
-FROM node:24-alpine AS frontend
+FROM node:24-alpine AS angular
 WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm test && npm run build -- --base-href /api/v1/
+RUN npm test && npm run build
 
-FROM maven:3.9.11-eclipse-temurin-25 AS backend
+FROM maven:3.9.11-eclipse-temurin-25 AS maven
 WORKDIR /app
 COPY backend/pom.xml ./
 COPY backend/src ./src
-COPY --from=frontend /app/dist/contratos/browser/ ./src/main/resources/static/
 RUN mvn -B package
 
-FROM eclipse-temurin:25-jre-alpine
+FROM eclipse-temurin:25-jre-alpine AS backend
 WORKDIR /app
-RUN addgroup -S contracts && adduser -S contracts -G contracts
-COPY --from=backend --chown=contracts:contracts /app/target/ContratosBackend-0.0.1-SNAPSHOT.jar app.jar
+RUN mkdir -p /gencontratos/files/logs && addgroup -S contracts && adduser -S contracts -G contracts && chown contracts:contracts /gencontratos/files/logs
+COPY --from=maven --chown=contracts:contracts /app/target/ContratosBackend-0.0.1-SNAPSHOT.jar app.jar
 USER contracts
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
+
+FROM nginx:alpine AS frontend
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=angular /app/dist/contratos/browser/ /usr/share/nginx/html/

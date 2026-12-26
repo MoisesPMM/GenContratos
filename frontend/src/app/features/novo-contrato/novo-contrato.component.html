@@ -1,0 +1,65 @@
+<div class="editor-heading no-print">
+  <div>
+    <h1>Novo contrato</h1>
+    <p>Teste a minuta no navegador. Ao sair desta tela, os dados serão descartados.</p>
+  </div>
+</div>
+@if (previa) {
+  <article class="document-paper">
+    <div class="document-mark">MINUTA · PARA REVISÃO</div>
+    <h2>{{ titulo }}</h2>
+    @for (campo of campos; track campo.chave) {
+      @if (campo.chave === "encerramento") {
+        @for (item of clausulas; track item) {
+          <h3>{{ $index + 1 }}. {{ item.titulo }} · {{ item.tipo }}</h3>
+          <p>{{ item.conteudo }}</p>
+        }
+      }
+      @if (dados[campo.chave].trim()) {
+        <h3>{{ campo.label }}</h3>
+        <p>{{ dados[campo.chave] }}</p>
+      }
+    }
+    <button class="secondary no-print" (click)="previa = false">Voltar à edição</button>
+  </article>
+} @else {
+  <div class="editor-layout">
+    <form class="panel" (ngSubmit)="criar()">
+      <h2>Dados do contrato</h2>
+      <label for="titulo">Título obrigatório</label>
+      <input id="titulo" name="titulo" [(ngModel)]="titulo" required />
+      @for (campo of campos; track campo.chave) {
+        <label [for]="campo.chave">{{ campo.label }}</label>
+        <textarea [id]="campo.chave" [name]="campo.chave" rows="2"
+          [(ngModel)]="dados[campo.chave]"></textarea>
+      }
+      @if (tituloClausula.trim() || conteudo.trim()) {
+        <p role="status">Adicione a cláusula em edição ou limpe seus campos antes de criar a minuta.</p>
+      }
+      <button class="primary full" [disabled]="!titulo.trim() || !!tituloClausula.trim() || !!conteudo.trim()">
+        Criar minuta
+      </button>
+    </form>
+    <form class="panel" (ngSubmit)="adicionarClausula()">
+      <h2>Cláusulas ({{ clausulas.length }})</h2>
+      <label for="tipo">Tipo</label>
+      <select id="tipo" name="tipo" [(ngModel)]="tipo">
+        @for (opcao of tipos; track opcao) { <option>{{ opcao }}</option> }
+      </select>
+      <label for="tituloClausula">Título da cláusula</label>
+      <input id="tituloClausula" name="tituloClausula" [(ngModel)]="tituloClausula" required />
+      <label for="conteudo">Conteúdo</label>
+      <textarea id="conteudo" name="conteudo" rows="5" [(ngModel)]="conteudo" required></textarea>
+      <button class="secondary full" [disabled]="!tituloClausula.trim() || !conteudo.trim()">
+        Adicionar cláusula
+      </button>
+      @for (item of clausulas; track item) {
+        <section class="clausula">
+          <h3>{{ $index + 1 }}. {{ item.titulo }} · {{ item.tipo }}</h3>
+          <p>{{ item.conteudo }}</p>
+          <button type="button" class="text-button" (click)="clausulas.splice($index, 1)">Remover cláusula</button>
+        </section>
+      }
+    </form>
+  </div>
+}

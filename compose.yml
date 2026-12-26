@@ -14,10 +14,10 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-  application:
+  backend:
     build:
       context: .
-      dockerfile: Dockerfile
+      target: backend
     environment:
       SPRING_PROFILES_ACTIVE: dev
       SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/contratos
@@ -31,5 +31,13 @@ services:
     depends_on:
       database:
         condition: service_healthy
+  frontend:
+    build:
+      context: .
+      target: frontend
+    ports:
+      - "127.0.0.1:4200:80"
+    depends_on:
+      - backend
 volumes:
   postgres_data:

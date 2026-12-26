@@ -7,25 +7,26 @@ import lombok.Setter;
 import java.time.Instant;
 
 @Entity
-@Table(name = "user_accounts")
+@Table(name = "user_accounts", uniqueConstraints = @UniqueConstraint(columnNames = "email"))
 @Getter
 @Setter
 public class Usuario extends BaseEntity {
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
+    @Column(name = "id_usuario")
     private Long idUsuario;
 
-    @Column(nullable = false, length = 120)
+    @Column(name = "nome")
     private String nome;
 
-    @Column(nullable = false, unique = true, length = 254)
+    @Column(name = "email")
     private String email;
 
-    @Column(name = "password", nullable = false)
     @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "password")
     private String senha;
 
-    @Column(name = "criadoem", nullable = false)
+    @Column(name = "criadoem")
     private Instant criadoEm;
 
     @PrePersist

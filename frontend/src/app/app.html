@@ -12,10 +12,13 @@
     <div class="workspace-label">SEU ESPAÇO DE ACORDOS</div>
     <nav aria-label="Menu principal">
       <button
-        [class.selected]="view() !== 'account'"
+        [class.selected]="view() === 'library' || view() === 'editor'"
         (click)="navigate('library')"
       >
         <span class="nav-icon" aria-hidden="true">▦</span> Modelos de contrato
+      </button>
+      <button [class.selected]="view() === 'novo'" (click)="navigate('novo')">
+        <span class="nav-icon" aria-hidden="true">+</span> Novo contrato
       </button>
       <button
         [class.selected]="view() === 'account'"
@@ -61,7 +64,9 @@
     <main id="main-content">
       @if (feedback()) {
       <p class="feedback error" role="alert">{{ feedback() }}</p>
-      } @if (view() === 'account') {
+      } @if (view() === 'novo') {
+      <app-novo-contrato />
+      } @else if (view() === 'account') {
       <app-account (completed)="navigate('library')" /> } @else if (view() ===
       'editor' && selected()) {
       <app-editor [template]="selected()!" (closed)="navigate('library')" /> }

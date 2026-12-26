@@ -45,15 +45,15 @@ O arquivo `.env` é utilizado pelo Docker Compose; não é carregado automaticam
 
 ## Docker
 
-O Dockerfile foi adequado para Java 25 e o nome atual do artefato. Requer Docker Desktop em execução com contêineres Linux.
+O Compose inicia PostgreSQL 17, o backend Java 25 e a interface Angular com Nginx. No Linux, copie `.env.example` para `.env` com `cp .env.example .env` se o arquivo ainda não existir.
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Defina DB_PASSWORD e JWT_SECRET no arquivo .env.
 docker compose up --build
 ```
 
-A interface fica em **http://localhost:8080/api/v1/**. O build inclui o Angular no JAR. O PostgreSQL usa a porta local 5433. Essa configuração é local; em hospedagem HTTPS, use cookies Secure.
+Acesse **http://127.0.0.1:4200**. O Nginx encaminha `/api/` ao backend na porta 8080. O PostgreSQL usa a porta local 5433. Use cookies Secure em HTTPS. Em **Novo contrato**, adicione cláusulas e gere uma prévia para testes. O conteúdo é descartado ao sair da tela.
 
 `docker compose down` encerra os contêineres preservando o volume. Alterar DB_PASSWORD no .env não modifica a senha de um banco já inicializado.
 

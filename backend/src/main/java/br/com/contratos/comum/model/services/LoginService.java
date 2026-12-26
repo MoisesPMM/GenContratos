@@ -5,6 +5,7 @@ import br.com.contratos.comum.model.dto.*;
 import br.com.contratos.comum.model.entities.*;
 import br.com.contratos.comum.model.repositories.SessaoUsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -17,6 +18,7 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class LoginService {
     private final AuthenticationManager autenticacao;
     private final UsuarioService usuarios;
@@ -28,9 +30,12 @@ public class LoginService {
     public ResultadoLogin realizarLogin(LoginDTO dto) {
         try {
             String senha = new String(dto.getSenha());
-            if (senha.getBytes(StandardCharsets.UTF_8).length > 72) throw invalida();
-            autenticacao.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(dto.getEmail(), senha));
-            return abrirSessao(usuarios.buscarPorEmail(dto.getEmail()));
+            if (senha.isBlank() || senha.getBytes(StandardCharsets.UTF_8).length > 72) {
+                throw new org.springframework.security.authentication.BadCredentialsException("Credenciais inválidas.");
+            }
+            var autenticado = autenticacao.authenticate(
+                UsernamePasswordAuthenticationToken.unauthenticated(dto.getEmail(), senha));
+            return abrirSessao(usuarios.buscarPorEmail(autenticado.getName()));
         } finally { Arrays.fill(dto.getSenha(), '\0'); }
     }
 

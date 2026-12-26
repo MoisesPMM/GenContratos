@@ -82,6 +82,14 @@ class AutenticacaoIntegrationTest {
         mvc.perform(put(API + "/auth").contextPath(API).with(csrf()).cookie(cookie(novo))).andExpect(status().isUnauthorized());
     }
 
+    @Test void loginAceitaEmailColadoComEspacosNasExtremidades() throws Exception {
+        cadastrar();
+        var entrada = LOGIN.replace("ana@example.test", "  ANA@example.test  ");
+        mvc.perform(json(post(API + "/auth/login"), entrada))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.usuario.email").value("ana@example.test"));
+    }
+
     @Test void loginNormalizaEmailELogoutNaoAfetaOutroDispositivo() throws Exception {
         var primeiro = cadastrar();
         var segundo = mvc.perform(json(post(API + "/auth/login"), LOGIN.replace("ana@", "ANA@")))

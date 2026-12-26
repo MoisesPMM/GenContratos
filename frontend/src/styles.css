@@ -687,6 +687,7 @@ form label {
   margin: 20px 0 8px;
 }
 form input,
+form select,
 form textarea {
   width: 100%;
   border: 1px solid #cfdbd3;
@@ -946,6 +947,7 @@ form .full {
     margin-left: 0;
   }
   .sidebar nav {
+    flex-wrap: wrap;
     display: flex;
     margin-top: 20px;
     gap: 10px;

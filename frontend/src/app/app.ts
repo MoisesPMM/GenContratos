@@ -1,3 +1,4 @@
+import { NovoContratoComponent } from "./features/novo-contrato/novo-contrato.component";
 import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { AuthService } from "./core/auth.service";
@@ -8,13 +9,13 @@ import { EditorComponent } from "./features/editor/editor.component";
 
 @Component({
   selector: "app-root",
-  imports: [FormsModule, AccountComponent, EditorComponent],
+  imports: [FormsModule, AccountComponent, EditorComponent, NovoContratoComponent],
   templateUrl: "./app.html",
 })
 export class App {
   readonly auth = inject(AuthService);
   private readonly engine = inject(DOCUMENT_ENGINE);
-  readonly view = signal<"library" | "account" | "editor">("library");
+  readonly view = signal<"library" | "novo" | "account" | "editor">("library");
   readonly selected = signal<ContractTemplate | null>(null);
   readonly query = signal("");
   readonly category = signal("Todos");
@@ -42,7 +43,7 @@ export class App {
     this.selected.set(template);
     this.view.set("editor");
   }
-  navigate(view: "library" | "account") {
+  navigate(view: "library" | "novo" | "account") {
     this.view.set(view);
     this.selected.set(null);
     this.feedback.set("");
